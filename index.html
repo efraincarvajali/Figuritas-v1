@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Figuritas — Mundial</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #1a2235;
+    --border: #2a3550;
+    --accent-need: #ff4d6d;
+    --accent-have: #00d9a3;
+    --accent-gold: #fbbf24;
+    --text: #e8edf8;
+    --muted: #6b7fa3;
+    --tab-active: #1e3a5f;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .hero {
+    background: linear-gradient(135deg, #0a0e1a 0%, #0f2044 50%, #0a1628 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 20px 20px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 80% at 50% 0%, rgba(255,77,109,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.2rem, 8vw, 3.8rem);
+    letter-spacing: 3px;
+    background: linear-gradient(90deg, #ff4d6d, #fbbf24, #00d9a3);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .hero-sub {
+    color: var(--muted);
+    font-size: 0.82rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .stat-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .stat-chip.need { background: rgba(255,77,109,0.12); color: var(--accent-need); border: 1px solid rgba(255,77,109,0.25); }
+  .stat-chip.have { background: rgba(0,217,163,0.10); color: var(--accent-have); border: 1px solid rgba(0,217,163,0.2); }
+  .stat-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 2px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 14px 8px;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+  }
+  .tab-btn.active {
+    color: var(--text);
+    border-bottom-color: var(--accent-gold);
+    background: var(--tab-active);
+  }
+  .tab-btn:hover:not(.active) { color: var(--text); background: rgba(255,255,255,0.03); }
+
+  /* Content */
+  .tab-content { display: none; padding: 16px; max-width: 900px; margin: 0 auto; }
+  .tab-content.active { display: block; }
+
+  /* Section label */
+  .section-label {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 3px;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    padding: 6px 10px;
+    border-radius: 4px;
+    margin-bottom: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .section-label.need { color: var(--accent-need); background: rgba(255,77,109,0.08); }
+  .section-label.have { color: var(--accent-have); background: rgba(0,217,163,0.08); }
+
+  /* Country cards */
+  .countries-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 10px;
+  }
+
+  .country-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .country-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-header .flag { font-size: 1.5rem; line-height: 1; }
+  .card-header .code {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 2px;
+    font-size: 1rem;
+    color: var(--text);
+    flex: 1;
+  }
+  .card-header .count-badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .need-badge { background: rgba(255,77,109,0.15); color: var(--accent-need); }
+  .have-badge { background: rgba(0,217,163,0.12); color: var(--accent-have); }
+
+  .card-body { padding: 10px 14px 12px; }
+
+  .sticker-row { margin-bottom: 6px; }
+  .sticker-row:last-child { margin-bottom: 0; }
+  .sticker-row-label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 5px;
+    font-weight: 500;
+  }
+  .sticker-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .pill {
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.5px;
+  }
+  .pill.need { background: rgba(255,77,109,0.15); color: #ff8099; border: 1px solid rgba(255,77,109,0.2); }
+  .pill.have { background: rgba(0,217,163,0.12); color: #00d9a3; border: 1px solid rgba(0,217,163,0.18); }
+  .pill.have-multi { background: rgba(0,217,163,0.22); color: #00ffc2; border: 1px solid rgba(0,217,163,0.35); }
+
+  /* Quick reference table */
+  .quick-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+  .quick-table thead th {
+    text-align: left;
+    padding: 10px 12px;
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 2px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+  .quick-table tbody tr {
+    border-bottom: 1px solid rgba(42,53,80,0.5);
+    transition: background 0.12s;
+  }
+  .quick-table tbody tr:hover { background: rgba(255,255,255,0.03); }
+  .quick-table td { padding: 9px 12px; vertical-align: middle; }
+  .team-cell { display: flex; align-items: center; gap: 8px; }
+  .team-flag { font-size: 1.1rem; }
+  .team-code { font-weight: 600; font-size: 0.8rem; color: var(--text); }
+  .numbers-cell { color: var(--muted); font-size: 0.78rem; line-height: 1.5; }
+  .numbers-cell span.num-need { color: #ff8099; font-weight: 600; }
+  .numbers-cell span.num-have { color: #00d9a3; font-weight: 600; }
+
+  /* Empty state */
+  .empty { text-align: center; color: var(--muted); padding: 40px 20px; font-size: 0.9rem; }
+
+  /* Search */
+  .search-wrap {
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .search-input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 11px 16px 11px 40px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: rgba(255,255,255,0.2); }
+  .search-input::placeholder { color: var(--muted); }
+  .search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 0.9rem;
+    pointer-events: none;
+  }
+
+  /* Divider */
+  .section-divider {
+    margin: 20px 0 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .section-divider::before, .section-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-title">⚽ Mis Figuritas</div>
+  <div class="hero-sub">Mundial · Álbum 2026</div>
+</div>
+
+<div class="stats-bar" id="statsBar">
+  <!-- filled by JS -->
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('faltan')">❌ Me Faltan</button>
+  <button class="tab-btn" onclick="switchTab('repiten')">✅ Repetidas</button>
+  <button class="tab-btn" onclick="switchTab('lista')">📋 Lista Rápida</button>
+</div>
+
+<!-- TAB: FALTAN -->
+<div class="tab-content active" id="tab-faltan">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input class="search-input" type="text" placeholder="Buscar equipo…" oninput="filterCards('faltan', this.value)">
+  </div>
+  <div class="countries-grid" id="grid-faltan"></div>
+</div>
+
+<!-- TAB: REPITEN -->
+<div class="tab-content" id="tab-repiten">
+  <div class="search-wrap">
+    <span class="search-icon">🔍</span>
+    <input class="search-input" type="text" placeholder="Buscar equipo…" oninput="filterCards('repiten', this.value)">
+  </div>
+  <div class="countries-grid" id="grid-repiten"></div>
+</div>
+
+<!-- TAB: LISTA RÁPIDA -->
+<div class="tab-content" id="tab-lista">
+  <p style="color:var(--muted);font-size:0.8rem;margin-bottom:14px;letter-spacing:0.5px;">Vista compacta para mostrarle a alguien rápido qué necesitas o qué tenés de más.</p>
+  <div class="section-label need">❌ Me faltan</div>
+  <table class="quick-table" id="table-faltan"></table>
+  <div class="section-divider">Repetidas</div>
+  <div class="section-label have">✅ Para intercambiar</div>
+  <table class="quick-table" id="table-repiten"></table>
+</div>
+
+<script>
+const DATA = {
+  faltan: [
+    { code: "FWC 🏆", flag: "🏆", nums: [4] },
+    { code: "FWC 📜", flag: "📜", nums: [18] },
+    { code: "MEX", flag: "🇲🇽", nums: [1,3,6,8,11,12] },
+    { code: "RSA", flag: "🇿🇦", nums: [3,8,13,14,17] },
+    { code: "KOR", flag: "🇰🇷", nums: [4,6,8,10,11,15] },
+    { code: "CZE", flag: "🇨🇿", nums: [2,4,7,8,10,18,19,20] },
+    { code: "CAN", flag: "🇨🇦", nums: [2,4,8,11,13,18] },
+    { code: "BIH", flag: "🇧🇦", nums: [3,7,9,10,12,13,16,19,20] },
+    { code: "QAT", flag: "🇶🇦", nums: [2,3,5,7,9,12,13,14,18] },
+    { code: "SUI", flag: "🇨🇭", nums: [1,2,5,6,9,14,16,18,19] },
+    { code: "BRA", flag: "🇧🇷", nums: [1,2,3,4,5,6,7,8,10,14,15,17,18] },
+    { code: "MAR", flag: "🇲🇦", nums: [6,13,14,18] },
+    { code: "HAI", flag: "🇭🇹", nums: [2,3,6,8,9,10,15,20] },
+    { code: "SCO", flag: "🏴󠁧󠁢󠁳󠁣󠁴󠁿", nums: [1,13,15,16,20] },
+    { code: "USA", flag: "🇺🇸", nums: [4,6,8,9,10,11,13,14,17,19,20] },
+    { code: "PAR", flag: "🇵🇾", nums: [2,3,8,10,17,19] },
+    { code: "AUS", flag: "🇦🇺", nums: [1,3,4,8,9,13,14,16] },
+    { code: "TUR", flag: "🇹🇷", nums: [1,5,9,10,13,14,18,19] },
+    { code: "GER", flag: "🇩🇪", nums: [3,13,18,19] },
+    { code: "CUW", flag: "🇨🇼", nums: [1,2,3,6,10,11,13,16,17] },
+    { code: "CIV", flag: "🇨🇮", nums: [2,6,7,10,13,15,18,19,20] },
+    { code: "ECU", flag: "🇪🇨", nums: [5,8,9,13,19] },
+    { code: "NED", flag: "🇳🇱", nums: [3,16,17] },
+    { code: "JPN", flag: "🇯🇵", nums: [5,6,10,11,13,15,17,19,20] },
+    { code: "SWE", flag: "🇸🇪", nums: [2,3,7,10,12,13,14,16,19,20] },
+    { code: "TUN", flag: "🇹🇳", nums: [2,4,6,7,8,11,12,18] },
+    { code: "BEL", flag: "🇧🇪", nums: [4,8,9,11,12,14,16,17,20] },
+    { code: "EGY", flag: "🇪🇬", nums: [2,3,4,5,7,11] },
+    { code: "IRN", flag: "🇮🇷", nums: [3,4,5,11,12,17,19,20] },
+    { code: "NZL", flag: "🇳🇿", nums: [1,5,6,7,11,20] },
+    { code: "ESP", flag: "🇪🇸", nums: [5,9,20] },
+    { code: "CPV", flag: "🇨🇻", nums: [1,2,6,8,11,13,15,20] },
+    { code: "KSA", flag: "🇸🇦", nums: [5,7,9,11,14,17,20] },
+    { code: "URU", flag: "🇺🇾", nums: [1,2,6,7,10,11,13,14,19] },
+    { code: "FRA", flag: "🇫🇷", nums: [1,2,5,6,14,18] },
+    { code: "SEN", flag: "🇸🇳", nums: [4,5,6,9,12,14,16] },
+    { code: "IRQ", flag: "🇮🇶", nums: [2,3,4,5,6,10,12,13,17,18,20] },
+    { code: "NOR", flag: "🇳🇴", nums: [1,2,3,6,8,10,11,12,13,14] },
+    { code: "ARG", flag: "🇦🇷", nums: [1,3,6,7,9,11,13,15,18,19] },
+    { code: "ALG", flag: "🇩🇿", nums: [1,3,6,9,10,11,13,15,16,17,19] },
+    { code: "AUT", flag: "🇦🇹", nums: [2,3,6,7,10,11,13,15,16,17,19,20] },
+    { code: "JOR", flag: "🇯🇴", nums: [2,4,5,7,8,11,12,14,16,18,20] },
+    { code: "POR", flag: "🇵🇹", nums: [2,4,6,7,9,10,11,13,14,16,17,19] },
+    { code: "COD", flag: "🇨🇩", nums: [3,8,12,13,16,18] },
+    { code: "UZB", flag: "🇺🇿", nums: [1,2,6,7,11,13,15,16,18,19,20] },
+    { code: "COL", flag: "🇨🇴", nums: [4,5,11,14,17,18,19] },
+    { code: "ENG", flag: "🏴󠁧󠁢󠁥󠁮󠁧󠁿", nums: [6,7,8,12,13,16,17,20] },
+    { code: "CRO", flag: "🇭🇷", nums: [3,4,7,8,11,12,13,16,17,18,20] },
+    { code: "GHA", flag: "🇬🇭", nums: [2,4,5,6,7,9,13,14,18] },
+    { code: "PAN", flag: "🇵🇦", nums: [5,6,7,8,9,12,13,14,15,16,17,18,19,20] },
+    { code: "CC 🥤", flag: "🥤", nums: [1,2,3,4,5,6,7,8,10,11,12,13,14] },
+  ],
+  repiten: [
+    { code: "FWC 🏆", flag: "🏆", stickers: [{n:1,x:2},{n:2,x:1}] },
+    { code: "FWC 📜", flag: "📜", stickers: [{n:9,x:2},{n:15,x:1},{n:16,x:2}] },
+    { code: "MEX", flag: "🇲🇽", stickers: [{n:7,x:1}] },
+    { code: "RSA", flag: "🇿🇦", stickers: [{n:1,x:1},{n:5,x:1},{n:6,x:2},{n:7,x:3},{n:10,x:1},{n:11,x:2},{n:15,x:1},{n:16,x:1},{n:19,x:2},{n:20,x:1}] },
+    { code: "CZE", flag: "🇨🇿", stickers: [{n:5,x:1},{n:6,x:1}] },
+    { code: "CAN", flag: "🇨🇦", stickers: [{n:17,x:1}] },
+    { code: "BIH", flag: "🇧🇦", stickers: [{n:14,x:1}] },
+    { code: "QAT", flag: "🇶🇦", stickers: [{n:15,x:1},{n:17,x:1}] },
+    { code: "SUI", flag: "🇨🇭", stickers: [{n:8,x:1}] },
+    { code: "BRA", flag: "🇧🇷", stickers: [{n:16,x:1}] },
+    { code: "SCO", flag: "🏴󠁧󠁢󠁳󠁣󠁴󠁿", stickers: [{n:4,x:1},{n:8,x:1},{n:9,x:1}] },
+    { code: "AUS", flag: "🇦🇺", stickers: [{n:19,x:1}] },
+    { code: "GER", flag: "🇩🇪", stickers: [{n:7,x:1}] },
+    { code: "CIV", flag: "🇨🇮", stickers: [{n:12,x:1}] },
+    { code: "NED", flag: "🇳🇱", stickers: [{n:9,x:1},{n:13,x:1}] },
+    { code: "SWE", flag: "🇸🇪", stickers: [{n:8,x:1},{n:18,x:1}] },
+    { code: "TUN", flag: "🇹🇳", stickers: [{n:17,x:1}] },
+    { code: "BEL", flag: "🇧🇪", stickers: [{n:1,x:1},{n:7,x:1},{n:10,x:1}] },
+    { code: "EGY", flag: "🇪🇬", stickers: [{n:8,x:1}] },
+    { code: "NZL", flag: "🇳🇿", stickers: [{n:18,x:1}] },
+    { code: "ESP", flag: "🇪🇸", stickers: [{n:17,x:1}] },
+    { code: "CPV", flag: "🇨🇻", stickers: [{n:3,x:1}] },
+    { code: "URU", flag: "🇺🇾", stickers: [{n:17,x:2}] },
+    { code: "SEN", flag: "🇸🇳", stickers: [{n:2,x:2},{n:7,x:3},{n:10,x:1}] },
+    { code: "NOR", flag: "🇳🇴", stickers: [{n:20,x:1}] },
+    { code: "AUT", flag: "🇦🇹", stickers: [{n:8,x:1}] },
+    { code: "JOR", flag: "🇯🇴", stickers: [{n:13,x:1}] },
+    { code: "COD", flag: "🇨🇩", stickers: [{n:6,x:1},{n:7,x:1}] },
+    { code: "UZB", flag: "🇺🇿", stickers: [{n:4,x:1},{n:5,x:1},{n:9,x:1}] },
+    { code: "GHA", flag: "🇬🇭", stickers: [{n:1,x:1},{n:8,x:1},{n:16,x:1}] },
+    { code: "PAN", flag: "🇵🇦", stickers: [{n:3,x:1},{n:10,x:1}] },
+  ]
+};
+
+function buildFaltanCards(data, containerId) {
+  const grid = document.getElementById(containerId);
+  grid.innerHTML = '';
+  data.forEach(team => {
+    const card = document.createElement('div');
+    card.className = 'country-card';
+    card.dataset.team = team.code.toLowerCase();
+    card.innerHTML = `
+      <div class="card-header">
+        <span class="flag">${team.flag}</span>
+        <span class="code">${team.code}</span>
+        <span class="count-badge need-badge">${team.nums.length} figuritas</span>
+      </div>
+      <div class="card-body">
+        <div class="sticker-row">
+          <div class="sticker-row-label">Necesito</div>
+          <div class="sticker-pills">
+            ${team.nums.map(n => `<span class="pill need">${n}</span>`).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function buildRepitenCards(data, containerId) {
+  const grid = document.getElementById(containerId);
+  grid.innerHTML = '';
+  data.forEach(team => {
+    const totalCount = team.stickers.reduce((a, s) => a + s.x, 0);
+    const card = document.createElement('div');
+    card.className = 'country-card';
+    card.dataset.team = team.code.toLowerCase();
+    card.innerHTML = `
+      <div class="card-header">
+        <span class="flag">${team.flag}</span>
+        <span class="code">${team.code}</span>
+        <span class="count-badge have-badge">${totalCount} para dar</span>
+      </div>
+      <div class="card-body">
+        <div class="sticker-row">
+          <div class="sticker-row-label">Tengo de más</div>
+          <div class="sticker-pills">
+            ${team.stickers.map(s => s.x >= 2
+              ? `<span class="pill have-multi">${s.n} ×${s.x}</span>`
+              : `<span class="pill have">${s.n}</span>`
+            ).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function buildQuickTable(data, tableId, mode) {
+  const tbl = document.getElementById(tableId);
+  tbl.innerHTML = `
+    <thead><tr>
+      <th>Equipo</th>
+      <th>Figuritas</th>
+    </tr></thead>
+    <tbody>
+    ${data.map(team => {
+      const nums = mode === 'faltan'
+        ? team.nums.map(n => `<span class="num-need">${n}</span>`).join(', ')
+        : team.stickers.map(s => s.x >= 2
+            ? `<span class="num-have">${s.n}×${s.x}</span>`
+            : `<span class="num-have">${s.n}</span>`
+          ).join(', ');
+      return `<tr>
+        <td><div class="team-cell"><span class="team-flag">${team.flag}</span><span class="team-code">${team.code}</span></div></td>
+        <td class="numbers-cell">${nums}</td>
+      </tr>`;
+    }).join('')}
+    </tbody>
+  `;
+}
+
+function buildStatsBar() {
+  const totalNeed = DATA.faltan.reduce((a,t) => a + t.nums.length, 0);
+  const totalHave = DATA.repiten.reduce((a,t) => a + t.stickers.reduce((b,s) => b + s.x, 0), 0);
+  const bar = document.getElementById('statsBar');
+  bar.innerHTML = `
+    <div class="stat-chip need"><span class="dot"></span>${totalNeed} figuritas que necesito</div>
+    <div class="stat-chip have"><span class="dot"></span>${totalHave} figuritas para intercambiar</div>
+  `;
+}
+
+function filterCards(mode, query) {
+  const q = query.toLowerCase();
+  const containerId = mode === 'faltan' ? 'grid-faltan' : 'grid-repiten';
+  document.querySelectorAll(`#${containerId} .country-card`).forEach(card => {
+    card.style.display = card.dataset.team.includes(q) ? '' : 'none';
+  });
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    const tabs = ['faltan','repiten','lista'];
+    b.classList.toggle('active', tabs[i] === tab);
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+// Init
+buildFaltanCards(DATA.faltan, 'grid-faltan');
+buildRepitenCards(DATA.repiten, 'grid-repiten');
+buildQuickTable(DATA.faltan, 'table-faltan', 'faltan');
+buildQuickTable(DATA.repiten, 'table-repiten', 'repiten');
+buildStatsBar();
+</script>
+</body>
+</html>
